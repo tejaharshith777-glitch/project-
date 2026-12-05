@@ -1,0 +1,90 @@
+name: CI
+
+# Staged in ci/workflows/ so tokens without GitHub's `workflow` scope can still push the repo.
+# Activate with: bash scripts/enable-workflows.sh --push
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · unit & API tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check secrets are never hardcoded in client bundle config
+        run: |
+          if grep -rnE "CG-[A-Za-z0-9]{20,}|x-cg-pro-api-key.*['\"][A-Za-z0-9]{16,}" ../mobile/src ../mobile/app.json; then
+            echo "Possible CoinGecko key found in mobile client!" >&2
+            exit 1
+          fi
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Smoke-test web companion + demo scan
+        run: |
+          PORT=3101 SERVE_WEB=true DEMO_MODE=auto node server.js &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:3101/api/health >/dev/null && break
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:3101/ | grep -q "SeekerLens"
+          curl -fsS "http://127.0.0.1:3101/api/token/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" | node -e "
+            let s=''; process.stdin.on('data',d=>s+=d).on('end',()=>{
+              const j=JSON.parse(s);
+              if(!j.success || j.data.risk.verdict!=='LOW') process.exit(1);
+              console.log('Smoke scan OK:', j.data.token.symbol, j.data.risk.riskScore);
+            });"
+
+  mobile:
+    name: Mobile · typecheck, lint & Android Hermes bundle
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript strict check
+        run: npx tsc --noEmit
+
+      - name: ESLint (Expo + React Compiler rules)
+        run: npx expo lint --max-warnings 0
+
+      - name: Compile Android production Hermes bundle (Metro)
+        run: npx expo export --platform android --output-dir /tmp/seekerlens-ci-bundle

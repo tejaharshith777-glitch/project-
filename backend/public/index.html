@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070B14" />
+    <title>SeekerLens — Solana Mobile Onchain Lens</title>
+    <meta
+      name="description"
+      content="SeekerLens: scan any Solana mint or DEX link for an explainable CoinGecko Onchain rug-risk score and 1-tap Mobile Wallet Adapter swaps on Solana Seeker."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-glow bg-glow-purple"></div>
+    <div class="bg-glow bg-glow-green"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <img src="/favicon.png" alt="SeekerLens logo" class="brand-logo" />
+        <div>
+          <div class="brand-name">SeekerLens</div>
+          <div class="brand-tag">Solana Mobile Onchain Lens</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="mode-badge" class="mode-badge">Connecting to proxy…</span>
+        <a
+          class="btn btn-ghost btn-sm"
+          href="https://github.com/tejaharshith777-glitch/project-"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+        <a
+          class="btn btn-primary btn-sm"
+          href="https://github.com/tejaharshith777-glitch/project-/releases/tag/v1.0.0"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Get Android APK</a
+        >
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="control-panel">
+        <div class="track-pill">🦎 CoinGecko Long Tail Hackathon · Solana Mobile Track</div>
+        <h1>Know the rug risk<br /><span class="grad-text">before the 1-tap swap.</span></h1>
+        <p class="lede">
+          Point your Seeker camera at any Solana mint QR, Jupiter/Raydium link, or paste a contract address
+          below. SeekerLens fetches CoinGecko Onchain pools, holders, and token security — cross-checked
+          against Solana RPC — through an isolated, keyless-client proxy.
+        </p>
+
+        <form id="scan-form" class="scan-card" autocomplete="off">
+          <label for="scan-input" class="field-label">Solana mint, QR payload, or DEX link</label>
+          <div class="input-wrap">
+            <input
+              id="scan-input"
+              name="input"
+              type="text"
+              spellcheck="false"
+              placeholder="DezXAZ8z… or https://jup.ag/swap/SOL-<mint>"
+              aria-describedby="input-hint"
+            />
+            <button type="button" id="paste-btn" class="btn btn-ghost btn-sm">Paste</button>
+          </div>
+          <div id="input-hint" class="hint">
+            Supports raw base58 mints, Solana Pay URIs, jup.ag, raydium.io, pump.fun, solscan.io, birdeye.so &amp;
+            geckoterminal.com links.
+          </div>
+          <button id="scan-submit" type="submit" class="btn btn-primary btn-block">
+            <span class="btn-icon">◈</span> Compute Rug Risk Score
+          </button>
+          <div id="error-box" class="error-box" role="alert" hidden></div>
+        </form>
+
+        <div class="section">
+          <div class="section-title">Try a scenario</div>
+          <div id="demo-chips" class="chips"></div>
+        </div>
+
+        <div id="handoff-card" class="handoff-card" hidden>
+          <div class="handoff-qr-wrap">
+            <img id="handoff-qr" alt="Scan with your Seeker camera to open this token in SeekerLens" />
+          </div>
+          <div class="handoff-text">
+            <div class="handoff-title">Open on Solana Seeker</div>
+            <p>Point your Seeker camera (or Google Lens) at this QR while SeekerLens is installed.</p>
+            <code id="deep-link-text" class="deep-link"></code>
+            <a id="deep-link-anchor" class="btn btn-ghost btn-sm" href="#">Open deep link ↗</a>
+          </div>
+        </div>
+
+        <div class="section">
+          <details class="endpoints-box" id="endpoints-details">
+            <summary>CoinGecko Onchain API calls &amp; raw payload</summary>
+            <div id="endpoints-list" class="endpoints-list">
+              <p class="muted">Run a scan to inspect the exact upstream endpoints and normalized JSON.</p>
+            </div>
+            <div class="raw-actions">
+              <button type="button" id="copy-json-btn" class="btn btn-ghost btn-sm" disabled>Copy report JSON</button>
+              <a id="raw-api-link" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener">Open API JSON ↗</a>
+            </div>
+            <pre id="raw-json" class="raw-json" hidden></pre>
+          </details>
+        </div>
+
+        <footer class="panel-footer">
+          Onchain data by <strong>CoinGecko API</strong> (GeckoTerminal) · Authority cross-check via Solana RPC ·
+          SGT verification via <code>@solana-mobile/skr-genesis-token</code>. Not financial advice.
+        </footer>
+      </section>
+
+      <section class="device-stage" aria-label="SeekerLens Android app preview">
+        <div class="seeker-frame">
+          <div class="seeker-side-btn seeker-power"></div>
+          <div class="seeker-side-btn seeker-volume"></div>
+          <div class="seeker-screen">
+            <div class="status-bar">
+              <span id="clock">09:41</span>
+              <span class="punch-hole" aria-hidden="true"></span>
+              <span class="status-icons">Seeker · 5G ▰▰▰</span>
+            </div>
+            <div class="app-bar">
+              <div class="app-bar-brand">
+                <span class="app-mark">◈</span>
+                <div>
+                  <div class="app-title">SeekerLens</div>
+                  <div id="phone-mode" class="app-sub">ONCHAIN SCANNER</div>
+                </div>
+              </div>
+              <span class="vip-chip" title="Verified server-side via SIWS + Token-2022 SGT group check on device">
+                🛡 Seeker Ready
+              </span>
+            </div>
+
+            <div id="phone-content" class="phone-content">
+              <div class="phone-empty">
+                <div class="reticle">
+                  <span></span><span></span><span></span><span></span>
+                  <div class="reticle-eye">👁</div>
+                </div>
+                <h2>Scanning for alpha<br />without the rugs.</h2>
+                <p>
+                  Pick a scenario on the left or paste any Solana mint to render the native report here —
+                  powered by the exact same proxy API the Android APK calls.
+                </p>
+              </div>
+            </div>
+
+            <div id="phone-bottom" class="phone-bottom" hidden></div>
+          </div>
+        </div>
+        <div class="stage-caption">Live proxy response · rendered in the SeekerLens report layout</div>
+      </section>
+    </main>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

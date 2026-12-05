@@ -1,0 +1,57 @@
+{
+  "name": "seekerlens-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SeekerLens — Solana Seeker native onchain rug-risk scanner & 1-tap MWA swap execution.",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "dev": "expo start --dev-client",
+    "android": "expo run:android",
+    "prebuild": "expo prebuild --platform android --clean",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "doctor": "npx -y expo-doctor@latest",
+    "build:apk": "eas build --platform android --profile dapp-store"
+  },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "listUnknownPackages": false
+      }
+    }
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.15",
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@solana-mobile/mobile-wallet-adapter-protocol": "^3.0.2",
+    "@solana-mobile/mobile-wallet-adapter-protocol-web3js": "^3.0.2",
+    "@solana/web3.js": "^1.99.0",
+    "buffer": "^6.0.3",
+    "expo": "~58.0.20",
+    "expo-camera": "~58.0.13",
+    "expo-clipboard": "~58.0.4",
+    "expo-constants": "~58.0.13",
+    "expo-dev-client": "~58.0.16",
+    "expo-haptics": "~58.0.7",
+    "expo-image": "~58.0.17",
+    "expo-linear-gradient": "~58.0.3",
+    "expo-linking": "~58.0.14",
+    "expo-status-bar": "~58.0.4",
+    "expo-system-ui": "~58.0.6",
+    "fast-text-encoding": "^1.0.6",
+    "react": "19.3.0",
+    "react-native": "^0.88.1",
+    "react-native-nitro-modules": "^0.36.5",
+    "react-native-quick-crypto": "^1.1.7",
+    "react-native-safe-area-context": "~5.10.1",
+    "react-native-svg": "15.16.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
+  }
+}

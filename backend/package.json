@@ -1,0 +1,25 @@
+{
+  "name": "seekerlens-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SeekerLens isolated backend proxy: CoinGecko Onchain API risk engine, SIWS + Seeker Genesis Token verification, and optional Jupiter swap relay.",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@solana-mobile/skr-genesis-token": "^1.0.1",
+    "@solana/kit": "^8.6.0",
+    "@solana/wallet-standard-util": "^1.2.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
+  }
+}
