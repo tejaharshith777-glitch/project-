@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "SeekerLens",
+    "slug": "seekerlens",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "seekerlens",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#070B14",
+    "newArchEnabled": true,
+    "android": {
+      "package": "app.seekerlens.mobile",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "pan",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#070B14"
+      },
+      "permissions": ["CAMERA", "VIBRATE"],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.RECORD_AUDIO"],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "data": [
+            { "scheme": "seekerlens" },
+            { "scheme": "https", "host": "jup.ag", "pathPrefix": "/swap" },
+            { "scheme": "https", "host": "jup.ag", "pathPrefix": "/tokens" },
+            { "scheme": "https", "host": "raydium.io", "pathPrefix": "/swap" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.seekerlens.mobile"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow SeekerLens to scan Solana mint and DEX QR codes. Photos and video are never recorded or uploaded.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-dev-client",
+        {
+          "showMenuAtLaunch": false,
+          "skipOnboarding": true
+        }
+      ],
+      "expo-image"
+    ],
+    "extra": {
+      "apiBaseUrl": "http://10.0.2.2:3001",
+      "solanaRpcUrl": "https://api.mainnet-beta.solana.com"
+    }
+  }
+}

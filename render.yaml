@@ -1,0 +1,34 @@
+# Render Blueprint — deploy the SeekerLens CoinGecko Onchain proxy in one click.
+# Dashboard → New → Blueprint → tejaharshith777-glitch/project- → set COINGECKO_API_KEY.
+services:
+  - type: web
+    name: seekerlens-proxy
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "3001"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: COINGECKO_PLAN
+        value: pro
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: DEMO_MODE
+        value: auto
+      - key: CACHE_TTL_MS
+        value: "45000"
+      - key: SOLANA_RPC_URL
+        sync: false
+      - key: SEEKER_SESSION_SECRET
+        generateValue: true
+      - key: SIWS_DOMAIN
+        value: seekerlens.app
+      - key: SIWS_URI
+        value: https://seekerlens.app
+      - key: SERVE_WEB
+        value: "true"

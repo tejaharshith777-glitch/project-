@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets — never commit keys, keystores, or publisher wallets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+publisher.json
+id.json
+
+# Builds & caches
+dist/
+build/
+out/
+coverage/
+.expo/
+.expo-shared/
+.cache/
+*.tsbuildinfo
+
+# Expo prebuild output (regenerated from app.json via `npx expo prebuild`)
+mobile/android/
+mobile/ios/
+
+# Mobile binary artifacts (published via GitHub Releases / Solana dApp Store)
+*.apk
+*.aab
+*.ipa
+
+# OS / editor / logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.idea/
+.vscode/*
+!.vscode/extensions.json

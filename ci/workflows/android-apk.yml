@@ -1,0 +1,173 @@
+name: Android APK Release
+
+# Builds an installable .apk (never .aab — Solana dApp Store requirement).
+# Trigger manually (Actions → Android APK Release → Run workflow) or by pushing a semver tag:
+#   git tag v1.0.0 && git push origin v1.0.0
+# On a tag push, the APK is uploaded directly to the GitHub Release for that tag.
+#
+# Optional repository secrets for production/dApp-Store signing:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Optional repository variable:
+#   SEEKERLENS_API_BASE_URL = https://<your-deployed-proxy>
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Public HTTPS URL of the deployed SeekerLens backend proxy'
+        required: true
+        default: 'https://seekerlens-proxy.onrender.com'
+      architectures:
+        description: 'Android ABIs (comma-separated). Seeker is arm64-v8a.'
+        required: true
+        default: 'arm64-v8a'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Prebuild & assemble Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_PUBLIC_API_BASE_URL: >-
+        ${{ github.event_name == 'workflow_dispatch'
+            && inputs.api_base_url
+            || vars.SEEKERLENS_API_BASE_URL || 'https://seekerlens-proxy.onrender.com' }}
+      EXPO_NO_TELEMETRY: '1'
+      CI: '1'
+      # GitHub Actions forbids referencing `secrets` directly inside step `if:` conditions.
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      TARGET_ARCHS: >-
+        ${{ github.event_name == 'workflow_dispatch'
+            && inputs.architectures
+            || 'arm64-v8a' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Set up JDK 21 (required by Gradle 9.4 / AGP 9.2)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37, Build-Tools 37.0.0 & NDK 27.1.12297006 (RN 0.88 pins)
+        working-directory: ${{ github.workspace }}
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ env.TARGET_ARCHS }}-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck & lint before native build
+        run: |
+          npx tsc --noEmit
+          npx expo lint --max-warnings 0
+
+      - name: Expo prebuild (generate android/ project)
+        run: |
+          npx expo prebuild --platform android --no-install
+          echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
+
+      - name: Configure release signing (when keystore secrets are provided)
+        if: env.HAS_KEYSTORE == 'true'
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/seekerlens-release.keystore"
+          python3 - <<'PY'
+          import os, pathlib, re
+          p = pathlib.Path("mobile/android/app/build.gradle")
+          txt = p.read_text()
+          ks = (os.environ["RUNNER_TEMP"] + "/seekerlens-release.keystore").replace("\\", "/")
+          inject = f"""
+              release {{
+                  storeFile file("{ks}")
+                  storePassword System.getenv("KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("KEY_ALIAS")
+                  keyPassword System.getenv("KEY_PASSWORD")
+              }}
+          """
+          assert "signingConfigs {" in txt, "signingConfigs block not found"
+          txt = txt.replace("signingConfigs {", "signingConfigs {" + inject, 1)
+          # Only rewrite the signingConfig inside buildTypes.release, leaving buildTypes.debug intact.
+          txt, n = re.subn(
+              r"(buildTypes\s*\{[\s\S]*?release\s*\{[^}]*?)signingConfig\s+signingConfigs\.debug",
+              r"\1signingConfig signingConfigs.release",
+              txt,
+              count=1,
+          )
+          assert n == 1, "release signingConfig not found"
+          p.write_text(txt)
+          PY
+
+      - name: Assemble release APK (assembleRelease — never bundleRelease)
+        working-directory: mobile/android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures="$TARGET_ARCHS" --no-daemon --stacktrace
+
+      - name: Verify APK signature & stage artifact
+        working-directory: ${{ github.workspace }}
+        run: |
+          APK_SRC="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK_SRC"
+          VERSION=$(node -p "require('./mobile/app.json').expo.version")
+          TAG_NAME="${GITHUB_REF_NAME:-manual}"
+          OUT="seekerlens-${TAG_NAME}-v${VERSION}.apk"
+          if [ "$HAS_KEYSTORE" != "true" ]; then
+            OUT="seekerlens-${TAG_NAME}-v${VERSION}-debugsigned.apk"
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set — APK is signed with the debug keystore. Add release keystore secrets before Solana dApp Store submission."
+          fi
+          mkdir -p release
+          cp "$APK_SRC" "release/$OUT"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "release/$OUT"
+          sha256sum "release/$OUT" > "release/$OUT.sha256"
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seekerlens-apk
+          path: release/*
+          retention-days: 30
+
+      - name: Attach APK to GitHub Release (tag builds)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/* \
+              --title "SeekerLens ${GITHUB_REF_NAME}" \
+              --notes "SeekerLens — Solana Seeker onchain rug-risk scanner & 1-tap MWA swap execution (CoinGecko Long Tail Hackathon · Solana Mobile Track)."
+          fi
